@@ -45,6 +45,9 @@ internal static class BuiltInChanges {
 
 	private static bool Live(TreeReplacement r) => r.Rule.Value && EveryoneHas(r.Rule);
 
+	/// <summary>Forgets the decisions of the last match (called at match start and end), so the next match decides again.</summary>
+	internal static void ClearFrozen() { foreach (var r in Trees) if (r != null) r.Frozen = null; }
+
 	/// <summary>Every lobby member published this rule with the same mod version (has the same mod); the local player always has it.</summary>
 	internal static bool EveryoneHas(ILobbyRule rule) {
 		string tag = LobbyRuleRegistry.TagOf(rule);

@@ -260,6 +260,7 @@ internal static class LobbyState {
 	public static void MatchStarted() {
 		if (MatchRunning) return;
 		TraceDataEvents("match start"); CoreLog.Info($"match started (inLobby={InLobby}, host={IsHost}, rules={LobbyRuleRegistry.All.Count})");
+		ClearMatchDecisions();   // nothing of an earlier match may be reused: the first lookup in this match decides
 		MatchRunning = true;
 		FreezeRules("match start");
 		GameBalance.Recompute("match started");   // building/technology values are fixed for the whole match from here
@@ -285,6 +286,14 @@ internal static class LobbyState {
 			CoreLog.Warn("lobby rules: could not publish the host's decision");
 	}
 
+	/// <summary>The per-match "is this mod's gameplay change used" decisions (unit stats, balance, replaced tech trees, suggested building limits).</summary>
+	private static void ClearMatchDecisions() {
+		UnitStatsRegistry.ClearFrozen();
+		GameBalance.ClearFrozen();
+		BuiltInChanges.ClearFrozen();
+		ModCore.Buildings.ClearFrozen();
+	}
+
 	private static void UnfreezeRules() {
 		if (!RulesFrozen) return;
 		RulesFrozen = false;
@@ -299,6 +308,7 @@ internal static class LobbyState {
 		if (!MatchRunning) { UnfreezeRules(); ModSwitches.MatchEnded(); return; }   // left while the islands were spawning: rules and switches follow the lobby again
 		TraceDataEvents("match end"); CoreLog.Info("match ended");
 		MatchRunning = false;
+		ClearMatchDecisions();   // the next match decides again, even when nothing is looked up between the matches
 		UnfreezeRules();
 		ModSwitches.MatchEnded();   // mods switched on/off during the match take effect now
 		UnitStatsRegistry.MatchEnded();   // unit-stat changes made during the match too

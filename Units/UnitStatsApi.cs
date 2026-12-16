@@ -177,6 +177,9 @@ internal static class UnitStatsRegistry {
 
 	private static bool Live(UnitStatsMod m) => m.Rule.Value && BuiltInChanges.EveryoneHas(m.Rule);
 
+	/// <summary>Forgets the decisions of the last match (called at match start and end), so the next match decides again.</summary>
+	internal static void ClearFrozen() { foreach (var m in Mods) m.Frozen = null; _activeCount = -1; }
+
 	/// <summary>
 	/// The game's values, then the civilization's own defaults (mod civilizations), then every active mod in a fixed order all clients agree on:
 	/// all-civilization changes before per-civilization ones; within each, lower priority first (higher wins), equal priority by mod key.

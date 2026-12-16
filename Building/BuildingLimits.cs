@@ -48,8 +48,16 @@ public static partial class ModCore {
 		private static int SuggestedNow(BuildingTypeName type) {
 			int limit = SuggestedLimit(type);
 			if (limit <= 0 || !SuggestedWhile.TryGetValue((int)type, out var rule)) return limit;
-			return rule.Value && BuiltInChanges.EveryoneHas(rule) ? limit : 0;
+			// decided once per match, like every other rule gate: a member leaving during the match must not switch the limit on mid-match
+			if (!LobbyState.MatchRunning) { SuggestedFrozen.Remove((int)type); return rule.Value && BuiltInChanges.EveryoneHas(rule) ? limit : 0; }
+			if (!SuggestedFrozen.TryGetValue((int)type, out bool on)) SuggestedFrozen[(int)type] = on = rule.Value && BuiltInChanges.EveryoneHas(rule);
+			return on ? limit : 0;
 		}
+
+		private static readonly Dictionary<int, bool> SuggestedFrozen = new();
+
+		/// <summary>Forgets the decisions of the last match (called at match start and end), so the next match decides again.</summary>
+		internal static void ClearFrozen() => SuggestedFrozen.Clear();
 
 		/// <summary>
 		/// Where the limits come from instead of the suggested ones: <paramref name="limits"/> gives the limit of a base building (0 = no limit), or null

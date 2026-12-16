@@ -39,7 +39,8 @@ internal static class CivilizationTable {
 	public static void Install() {
 		if (_patched) return;
 		_patched = true;
-		try { Patches.PatchAll(typeof(WritePatch)); Patches.PatchAll(typeof(ReadPatch)); Patches.PatchAll(typeof(VarWritePatch)); Patches.PatchAll(typeof(VarReadPatch)); }
+		// reading is translated by the skins readers themselves (PlayerSkinsLookHooks), before the skins are built
+		try { Patches.PatchAll(typeof(WritePatch)); Patches.PatchAll(typeof(VarWritePatch)); }
 		catch (Exception e) { CoreLog.Error("civilization table patches failed: " + e); }
 	}
 
@@ -139,31 +140,15 @@ internal static class CivilizationTable {
 		if (skins != null && state >= 0) skins.civilization = (DiceKingdoms.Interface.Civilization)state;
 	}
 
-	private static void Translate(SkinsSerialization serializer, ref GamePlayerSkins result) {
-		if (result == null || !Active) return;
-		int wire = (int)result.civilization, local = FromWire(wire);
-		if (local != wire) result = new GamePlayerSkins((DiceKingdoms.Interface.Civilization)local, serializer.skinRegistry);
-	}
-
 	[HarmonyPatch(typeof(SkinsSerialization), nameof(SkinsSerialization.WritePlayerSkins))]
 	private static class WritePatch {
 		[HarmonyPrefix] public static void Prefix(GamePlayerSkins __1, ref int __state) { try { SwapOut(__1, ref __state); } catch (Exception e) { CoreLog.Once("civtable:w", "civilization table (write): " + e.Message); } }
 		[HarmonyPostfix] public static void Postfix(GamePlayerSkins __1, int __state) { SwapBack(__1, __state); }
 	}
 
-	[HarmonyPatch(typeof(SkinsSerialization), nameof(SkinsSerialization.ReadPlayerSkins))]
-	private static class ReadPatch {
-		[HarmonyPostfix] public static void Postfix(SkinsSerialization __instance, ref GamePlayerSkins __result) { try { Translate(__instance, ref __result); } catch (Exception e) { CoreLog.Once("civtable:r", "civilization table (read): " + e.Message); } }
-	}
-
 	[HarmonyPatch(typeof(SkinsSerialization), nameof(SkinsSerialization._OnEnable_b__5_0))]
 	private static class VarWritePatch {
 		[HarmonyPrefix] public static void Prefix(GamePlayerSkins __1, ref int __state) { try { SwapOut(__1, ref __state); } catch (Exception e) { CoreLog.Once("civtable:vw", "civilization table (var write): " + e.Message); } }
 		[HarmonyPostfix] public static void Postfix(GamePlayerSkins __1, int __state) { SwapBack(__1, __state); }
-	}
-
-	[HarmonyPatch(typeof(SkinsSerialization), nameof(SkinsSerialization._OnEnable_b__5_1))]
-	private static class VarReadPatch {
-		[HarmonyPostfix] public static void Postfix(SkinsSerialization __instance, ref GamePlayerSkins __result) { try { Translate(__instance, ref __result); } catch (Exception e) { CoreLog.Once("civtable:vr", "civilization table (var read): " + e.Message); } }
 	}
 }

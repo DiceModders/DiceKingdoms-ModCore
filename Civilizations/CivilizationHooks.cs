@@ -217,21 +217,24 @@ internal static class PlayerSkinsLookHooks {
 		CivilizationSkinHooks.Install(harmony);
 	}
 
+	// The number read is the host's (CivilizationTable); it becomes this computer's number BEFORE the skins are built: a host number this computer
+	// does not use itself would otherwise turn into the first civilization and could not be translated afterwards.
 	public static bool ReadPlayerSkinsPrefix(GameSkinsSerialization __instance, MLAPI.Serialization.BitReader reader, ref GamePlayerSkins __result) {
-		try { __result = Build(__instance, reader.ReadSByte()); return false; }
+		try { __result = Build(__instance, CivilizationTable.FromWire(reader.ReadSByte())); return false; }
 		catch (Exception e) { CoreLog.Once("civ:read", "reading skins: " + e.Message); return true; }
 	}
 
 	public static bool ReadStreamPrefix(GameSkinsSerialization __instance, Il2CppSystem.IO.Stream stream, ref GamePlayerSkins __result) {
 		try {
 			var reader = MLAPI.Serialization.Pooled.PooledBitReader.Get(stream);
-			try { __result = Build(__instance, reader.ReadSByte()); }
+			try { __result = Build(__instance, CivilizationTable.FromWire(reader.ReadSByte())); }
 			finally { reader.Dispose(); }
 			return false;
 		}
 		catch (Exception e) { CoreLog.Once("civ:readstream", "reading skins: " + e.Message); return true; }
 	}
 
+	/// <summary>Player skins for a civilization number of this computer: a registered mod civilization is built with the look it borrows, then given its real number.</summary>
 	private static GamePlayerSkins Build(GameSkinsSerialization serializer, int id) {
 		int look = id, real = -1;
 		if (id < 0 || id > 4) {

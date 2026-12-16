@@ -85,6 +85,9 @@ internal static class GameBalance {
 		return m.Rule.Value && BuiltInChanges.EveryoneHas(m.Rule);
 	}
 
+	/// <summary>Forgets the decisions of the last match (called at match start and end), so the next match decides again.</summary>
+	internal static void ClearFrozen() { foreach (var m in Mods) m.Frozen = null; }
+
 	internal static void MatchEnded() {
 		foreach (var a in Pending) { try { a(); } catch (Exception e) { CoreLog.Error("balance: deferred change failed: " + e); } }
 		Pending.Clear();
