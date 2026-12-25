@@ -26,6 +26,32 @@ public interface ILobbyRule {
 	bool IsNonDefault { get; }
 	/// <summary>The heading the rule is listed under (null: the general part of the lobby screen).</summary>
 	LobbyGroup Group { get; }
+	/// <summary>
+	/// Non-null while another setting decides what this rule would (the rule's <c>LockedWhen</c> callback): screens show the row locked with this
+	/// short note (e.g. "Set by Technology limits"). Only a hint for screens; the value itself is still synced and frozen as usual.
+	/// </summary>
+	string LockNote { get; }
+	/// <summary>Where a screen lists a rule without a heading (see <see cref="LobbySections"/>); null: the screen decides.</summary>
+	string Section { get; }
+	/// <summary>True when the mod shows this rule in a window of its own (<c>rule.InOwnWindow()</c>), so a screen that lists the rules leaves it out.</summary>
+	bool HasOwnWindow { get; }
+}
+
+/// <summary>
+/// The parts of a lobby screen that rules and headings can ask for (<see cref="LobbyGroup.Section"/>, <c>rule.InSection(...)</c>). Only a hint: a
+/// screen that does not know a name lists it under <see cref="Other"/>.
+/// </summary>
+public static class LobbySections {
+	/// <summary>The islands and the game's own numbers.</summary>
+	public const string World = "world";
+	/// <summary>What and how much may be built.</summary>
+	public const string Buildings = "buildings";
+	/// <summary>New things to do in a match.</summary>
+	public const string Gameplay = "gameplay";
+	/// <summary>How the match runs: its speed, who sees what.</summary>
+	public const string Match = "match";
+	/// <summary>Everything else.</summary>
+	public const string Other = "other";
 }
 
 internal interface ILobbyRuleInternal : ILobbyRule {
@@ -39,6 +65,10 @@ internal interface ILobbyRuleInternal : ILobbyRule {
 	string FrozenRaw { get; }
 	void Unfreeze();
 	void Reevaluate();
+	/// <summary>The live value as lobby-data text (presets).</summary>
+	string LiveRaw { get; }
+	/// <summary>Reads <paramref name="raw"/> like the lobby data (numbers clamped) and sets it (host, not frozen); false when unreadable or refused.</summary>
+	bool TrySetRaw(string raw);
 }
 
 /// <summary>
@@ -123,10 +153,56 @@ public sealed class LobbyRule<T> : ILobbyRuleInternal {
 
 	public LobbyGroup Group { get; private set; }
 
+	private Func<string> _lockNote;
+
+	/// <summary>The note of <see cref="LockedWhen"/> now, or null when the rule is not locked.</summary>
+	public string LockNote {
+		get {
+			if (_lockNote == null) return null;
+			try { var note = _lockNote(); return string.IsNullOrWhiteSpace(note) ? null : note; }
+			catch (Exception e) { CoreLog.Once("lobbyrule:lock:" + Key, $"lobby rule '{Key}': LockedWhen() failed: {e.Message}"); return null; }
+		}
+	}
+
+	/// <summary>
+	/// Tells screens that the rule is locked while <paramref name="note"/> returns a text (null or empty: not locked), for example when another
+	/// mod decides the same thing. Screens show the row disabled with the note; asked at draw time. Returns the rule.
+	/// </summary>
+	public LobbyRule<T> LockedWhen(Func<string> note) {
+		_lockNote = note;
+		return this;
+	}
+
 	/// <summary>Lists the rule under a heading (e.g. <c>ModCore.Lobby.Groups.ForCivilization(civ.Id)</c>); null puts it back in the general part. Returns the rule.</summary>
 	public LobbyRule<T> InGroup(LobbyGroup group) {
 		if (Group == group) return this;
 		Group = group;
+		ModCore.Lobby.Groups.RaiseChanged();
+		return this;
+	}
+
+	public string Section { get; private set; }
+
+	/// <summary>
+	/// Asks a lobby screen to list the rule in this part (<see cref="LobbySections"/>). For a rule under a heading set the heading's
+	/// <see cref="LobbyGroup.Section"/> instead. Returns the rule.
+	/// </summary>
+	public LobbyRule<T> InSection(string section) {
+		if (Section == section) return this;
+		Section = section;
+		ModCore.Lobby.Groups.RaiseChanged();
+		return this;
+	}
+
+	public bool HasOwnWindow { get; private set; }
+
+	/// <summary>
+	/// The mod shows and edits this rule in a window of its own: screens that list the rules leave it out. Unlike a <c>visible</c> callback that
+	/// returns false, the rule still counts as visible for everything else. Returns the rule.
+	/// </summary>
+	public LobbyRule<T> InOwnWindow() {
+		if (HasOwnWindow) return this;
+		HasOwnWindow = true;
 		ModCore.Lobby.Groups.RaiseChanged();
 		return this;
 	}
@@ -175,6 +251,16 @@ public sealed class LobbyRule<T> : ILobbyRuleInternal {
 	}
 
 	string ILobbyRuleInternal.FrozenRaw => _write(_isFrozen ? _frozen : Live);
+
+	string ILobbyRuleInternal.LiveRaw => _write(Live);
+
+	bool ILobbyRuleInternal.TrySetRaw(string raw) {
+		if (raw == null) return false;
+		var (ok, value) = _read(raw);
+		if (!ok) return false;
+		if (EqualityComparer<T>.Default.Equals(value, Live)) return true;
+		return TrySet(value);
+	}
 
 	void ILobbyRuleInternal.Unfreeze() {
 		_isFrozen = false;

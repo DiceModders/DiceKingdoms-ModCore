@@ -463,19 +463,59 @@ Core.Buildings.SuggestLimit(MyBuilding.Name, 1, myBuildingRule);
 A mod that adds a building can suggest how many of it one island may have; ModCore then keeps every island to it. The check is part of the game's
 own check when a building is placed (`BuildData.CanBuildType`, the same step on every computer); a building at its limit is greyed out in the build
 bar with "On this island: n of m" in its tooltip, and a group of walls that would go over is refused. Computer players' buildings are refused by the
-same check. An upgraded building (the upgraded Guard Tower) counts with its base building. Without a suggestion a building has no limit (0). Call it
-in `Load`, for a building your mod adds (a player without your mod would not keep to a limit on one of the game's buildings). With the rule, the
-suggestion is used only while that rule is on for everybody.
+same check (a building whose ring of walls would go over is built without the walls). The Satanism disaster is the one way past that check: it turns
+a house into a Sorcerer Tower. If the island then has more Sorcerer Towers than its limit, random ones burn down (their remains stay) until it keeps
+to the limit, the same ones on every computer, and the host writes a line in the game's log. An upgraded building (the upgraded Guard Tower) counts
+with its base building. Without a suggestion a building has no limit (0). Call it in `Load`, for a building your mod adds (a player without your mod
+would not keep to a limit on one of the game's buildings). With the rule, the suggestion is used only while that rule is on for everybody.
 
 ```csharp
 // a mod that lets the host change the limits (the Building limits mod): its numbers instead of the suggested ones
 Core.Buildings.SetLimits("My limits", type => rule.Value);   // null = the suggested limit; must be the same on every computer
-int limit = Core.Buildings.LimitOf(BuildingTypeName.FARM);    // the limit in force, 0 = none
+int limit = Core.Buildings.LimitOf(BuildingTypeName.FARM);    // the limit for every island, 0 = none
 int count = Core.Buildings.CountOn(island, BuildingTypeName.FARM);
 ```
 
 `Buildings.SuggestedLimit(type)` reads a suggestion (the Building limits mod uses it as the default of its rule), `Buildings.BaseOf(type)` gives the
 base building of an upgraded one.
+
+```csharp
+// limits that depend on the island, e.g. on the technologies its player has learnt (the Technology limits mod)
+Core.Buildings.AddIslandLimits("My limits", (island, type) => Learnt(island, TechnologyName.RITUALS) ? 3 : 0);   // 0 = no limit
+int here = Core.Buildings.LimitOn(island, BuildingTypeName.SORCERER_TOWER);   // the limit ModCore checks on this island
+```
+
+Island limits are combined with `LimitOf` and with each other: the stricter (smallest non-zero) limit wins. The function gets the base building and
+must give the same answer on every computer at the same step, so read only synced game state (the island's buildings, `island.statistics`' learnt
+technologies) and frozen lobby rule values. ModCore checks, greys out and writes "On this island: n of m" with `LimitOn`. One function per owner
+name; calling again with the same name replaces it, `null` removes it.
+
+A source can also own buildings: `AddIslandLimits(owner, limits, owns)`. For a building `owns` answers true for, `LimitOf` (the lobby number,
+the suggested limit) is left out and only the island sources count. `owns` must read frozen values only, like `limits`. Screens ask
+`Buildings.OwnerOf(type)` and can show that building's own setting locked; a lobby rule says so with `rule.LockedWhen(() => note)` (screens read
+`ILobbyRule.LockNote`; the value is still synced and frozen).
+
+```csharp
+Core.Buildings.AddIslandLimits("My limits", LimitOn, type => MyPairs.Has(type));   // these buildings follow only my limits
+limitRule.LockedWhen(() => Core.Buildings.OwnerOf(type) is string owner ? "Set by " + owner : null);
+```
+
+## Presets
+
+`Lobby.Presets` keeps every lobby rule and the game's own match settings (timer, multi meteor, teams, wonder victory) in one code,
+`"DKP1:" + Base64(raw DEFLATE(UTF-8 text))`, the text being one `key=value` line per setting, keys sorted ordinal (rules: their lobby value;
+the game's: `game.timer`, `game.multiMeteor`, `game.teams`, `game.wonderVictory`; `\` and line breaks escaped as `\\` and `\n`).
+
+```csharp
+string code = Core.Lobby.Presets.Export();       // everybody (the host's values)
+int applied = Core.Lobby.Presets.Import(code);   // the host before the match; -1 when not allowed or not a code
+Core.Lobby.Presets.Save("Big islands");          // BepInEx\config\DiceModders.Presets\Big islands.txt
+Core.Lobby.Presets.Load("Big islands");
+```
+
+Importing ignores unknown keys, leaves missing keys unchanged and reads values like the lobby data (numbers clamped). The settings of the last
+match the local player hosted are kept as `_last` and put back once when they open a new lobby (`Presets.RestoreLast`, config
+`[Presets] RestoreLast`, on by default). ModBridge shows all of this in Settings > Lobby.
 
 ## Rule groups
 
@@ -484,8 +524,19 @@ rule.InGroup(Core.Lobby.Groups.ForCivilization(civ.Id));          // a heading p
 rule.InGroup(Core.Lobby.Groups.Get("author.events", "Events"));    // or your own
 ```
 
-`Core.Lobby.Groups.All` (sorted) and `Changed` let a lobby screen show headings instead of one long list (ModBridge shows a heading's first on/off rule as a
-tick and its other rules in their own window).
+`Core.Lobby.Groups.All` (sorted) and `Changed` let a lobby screen show headings instead of one long list. ModBridge shows one line per heading: its name,
+its on/off tick (the heading's first rule, when it is a toggle with the same title as the heading) and a button that opens the other rules in a window. A
+description of the heading comes from your texts file (`group.<key>.description`).
+
+Which part of the lobby screen a rule or heading belongs to is your choice (`LobbySections`: `World`, `Buildings`, `Gameplay`, `Match`, `Other`); without
+one ModBridge lists it under "Other":
+
+```csharp
+var events = Core.Lobby.Groups.Get("author.events", "Events");
+events.Section = LobbySections.Gameplay;
+Core.Lobby.Rules.Toggle("author.fog", "Fog", false).InSection(LobbySections.World);   // a rule without a heading
+rule.InOwnWindow();                                                                      // your own window shows it: screens leave it out
+```
 
 ## Game fixes
 

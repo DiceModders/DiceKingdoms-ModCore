@@ -192,6 +192,7 @@ internal static class LobbyState {
 			PublishMods();
 			LobbyRuleRegistry.ReevaluateAll();
 			ModCore.Lobby.RaiseChanged();
+			ModCore.Lobby.Presets.EnteredLobby();   // a new lobby of ours: the last hosted match's settings come back once its scene is there
 		}
 		catch (Exception e) { CoreLog.Once("lobby:entered", "lobby: entered handler: " + e); }
 	}
@@ -241,6 +242,7 @@ internal static class LobbyState {
 	private static void Leave() {
 		OwnValues.Clear();   // values belong to one lobby
 		Friends.Clear();
+		ModCore.Lobby.Presets.LeftLobby();
 		TraceDataEvents("leaving"); CoreLog.Trace("lobby left");
 		_lobby = null;
 		_owner = 0;

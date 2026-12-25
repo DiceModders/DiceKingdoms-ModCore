@@ -58,6 +58,8 @@ internal static class LobbyHooks {
 	private static class SpawnIslandsPatch {
 		[HarmonyPrefix, HarmonyPriority(Priority.First)]
 		public static void Prefix() {
+			try { ModCore.Lobby.Presets.SpawningAsServer(); }   // before the freeze and before the game may force the timer
+			catch (Exception e) { CoreLog.Once("presets:last", "presets: could not keep the last settings: " + e.Message); }
 			try { LobbyState.IslandsSpawning(); }
 			catch (Exception e) { CoreLog.Once("lobby:spawn", "lobby: island spawn hook: " + e); }
 		}

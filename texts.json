@@ -10,6 +10,15 @@
     "uk": "На цьому острові: {0} з {1}",
     "zh-CN": "本岛：{0} / {1}"
   },
+  // {0} = the player's name (a line in the game's log, in the host's language)
+  "buildings.towerBurnt": {
+    "en": "Building limit: a Sorcerer Tower of {0} burnt down.",
+    "de": "Gebäudelimit: Ein Zaubererturm von {0} ist abgebrannt.",
+    "fr": "Limite de bâtiments : une tour de sorcier de {0} a brûlé.",
+    "ru": "Лимит зданий: у игрока {0} сгорела колдовская башня.",
+    "uk": "Ліміт будівель: у гравця {0} згоріла вежа чаклуна.",
+    "zh-CN": "建筑上限：{0} 的一座术士塔被烧毁了。"
+  },
   "game:{0} tiles": {
     "ru": "{0} {0:клетка|клетки|клеток}",
     "uk": "{0} {0:клітинка|клітинки|клітинок}",

@@ -56,6 +56,7 @@ internal static class MatchState {
 		gs.onEndGame = Add(gs.onEndGame, () => ModCore.Match.RaiseGameOver());
 		gs.onRejoin = Add(gs.onRejoin, () => ModCore.Match.RaiseRejoined());
 		CoreLog.Info("match: listening to the game's match events");
+		ModCore.Lobby.Presets.GameReady();   // GameState.Awake reset the game's lobby settings (InitDefault): the waiting last settings go on now
 	}
 
 	/// <summary>The match ended (<c>GameState.FullReset</c>). The GameState stays alive and keeps our handlers for the next match.</summary>

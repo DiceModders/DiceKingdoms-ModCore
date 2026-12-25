@@ -11,6 +11,12 @@ internal static class LobbyRuleRegistry {
 
 	public static IReadOnlyList<ILobbyRule> All => Rules;
 
+	/// <summary>The rule registered with <paramref name="key"/>, or null.</summary>
+	internal static ILobbyRuleInternal Find(string key) => key != null && ByKey.TryGetValue(key, out var r) ? r : null;
+
+	/// <summary>Every rule with its internal view (presets).</summary>
+	internal static IReadOnlyList<ILobbyRuleInternal> Internal => Rules;
+
 	public static LobbyRule<T> Register<T>(string key, Func<LobbyRule<T>> create) {
 		if (string.IsNullOrWhiteSpace(key)) throw new ArgumentException("A lobby rule needs a key.", nameof(key));
 		Core.Ensure();

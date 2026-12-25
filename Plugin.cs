@@ -10,6 +10,7 @@ public class Plugin : BasePlugin {
 	internal static BepInEx.Configuration.ConfigEntry<bool> LogLobbyEvents;
 	internal static BepInEx.Configuration.ConfigEntry<bool> DisableConsoleQuickEdit;
 	internal static BepInEx.Configuration.ConfigEntry<bool> SaveIconPictures;
+	internal static BepInEx.Configuration.ConfigEntry<bool> RestoreLastPreset;
 
 	public override void Load() {
 		Log = base.Log;
@@ -19,6 +20,8 @@ public class Plugin : BasePlugin {
 			"Writes every lobby event (entered, members, host, match start/end, rule changes) to the log. For testing; off by default.");
 		SaveIconPictures = Config.Bind("Debug", "SaveIconPictures", false,
 			"Also writes every picture sheet the icon renderer makes as a PNG into BepInEx\\cache\\ModCore\\icon-pictures, to look at. For testing; off by default.");
+		RestoreLastPreset = Config.Bind("Presets", "RestoreLast", true,
+			"When you open a new lobby, the lobby settings of the last match you hosted are put back once (lobby rules and the game's own settings).");
 		if (DisableConsoleQuickEdit.Value) Tools.ConsoleGuard.DisableQuickEdit();
 		ModCore.Init();
 	}

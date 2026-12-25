@@ -28,10 +28,20 @@ public sealed class LobbyGroup {
 				}
 			}
 			// a mod's texts file may translate its heading: "group.<key>.title", the key the mod gave (stored here as "mod.<key>")
-			string own = Key.StartsWith("mod.", StringComparison.Ordinal) ? Key.Substring(4) : Key;
-			return ModCore.Texts.LookupAny("group." + own + ".title", _title);
+			return ModCore.Texts.LookupAny("group." + OwnKey + ".title", _title);
 		}
 	}
+	private string OwnKey => Key.StartsWith("mod.", StringComparison.Ordinal) ? Key.Substring(4) : Key;
+	/// <summary>What the heading is about in one or two sentences, from a mod's texts file (<c>group.&lt;key&gt;.description</c>); null without one.</summary>
+	public string Description => ModCore.Texts.LookupAny("group." + OwnKey + ".description", null);
+
+	private string _section;
+	/// <summary>The part of a lobby screen this heading asks for (<see cref="LobbySections"/>); null: the screen decides.</summary>
+	public string Section {
+		get => _section;
+		set { if (_section == value) return; _section = value; ModCore.Lobby.Groups.RaiseChanged(); }
+	}
+
 	/// <summary>Sort order of the headings: built-in civilizations 100..104, registered ones 200+, own groups whatever the mod asked for.</summary>
 	public int Order { get; }
 	/// <summary>The civilization this group is about (built-in 0..4 or registered), null for a mod's own group. A screen can draw the civilization's localized name and icon from it.</summary>
